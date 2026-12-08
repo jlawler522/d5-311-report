@@ -1,4 +1,4 @@
-﻿import pandas as pd, altair as alt, json, pathlib, base64, math, io
+import pandas as pd, altair as alt, json, pathlib, base64, math, io
 
 D, OUT = "out_d5", "d5_report.html"
 RED, RED_D, INK, MUT = "#9B1B30", "#6E0F20", "#1C1C1E", "#6B6B70"
@@ -11,6 +11,7 @@ v3 = pd.read_csv(f"{D}/v3_repeat_reports.csv")
 v3["first_report"] = pd.to_datetime(v3["first_report"], errors="coerce").dt.date.astype(str)
 v3["last_report"]  = pd.to_datetime(v3["last_report"],  errors="coerce").dt.date.astype(str)
 v3["years_apart"]  = (v3["span_days"] / 365).round(1)
+v3["type"] = v3["type"].str.replace("_", " ", regex=False)
 
 gj = json.load(open("data/council_districts.geojson"))
 feat = [f for f in gj["features"] if f["properties"].get("DISTRICT") == 5][0]
@@ -117,6 +118,31 @@ vq = (alt.Chart(s).mark_point(filled=True, opacity=.9, stroke="#fff", strokeWidt
                        alt.Tooltip("median_days:Q", title="Typical days", format=".2f"),
                        alt.Tooltip("p90_days:Q", title="Slowest 10%, days", format=".0f")])
       .properties(width=560, height=380))
+
+
+v5 = pd.read_csv(f"{D}/v5_top_by_neighborhood.csv")
+v5["type"] = v5["type"].str.replace("_", " ", regex=False)
+nb_order = (v5.groupby("neighborhood")["nb_total"].first()
+            .sort_values(ascending=False).index.tolist())
+
+v5bars = (alt.Chart(v5).mark_bar(color=RED, cornerRadiusEnd=2, height=20)
+          .encode(x=alt.X("requests:Q", title="Requests, 2023-2025",
+                          axis=alt.Axis(grid=True, tickCount=4)),
+                  y=alt.Y("rank:O", title=None, axis=None),
+                  tooltip=[alt.Tooltip("neighborhood:N", title="Neighborhood"),
+                           alt.Tooltip("type:N", title="Problem"),
+                           alt.Tooltip("requests:Q", title="Requests", format=","),
+                           alt.Tooltip("pct:Q", title="Share of neighborhood", format=".1f")]))
+v5text = (alt.Chart(v5).mark_text(align="left", dx=8, color="#3A3A3E", fontSize=12.5)
+          .encode(x=alt.X("requests:Q"), y=alt.Y("rank:O", axis=None),
+                  text=alt.Text("type:N")))
+vtop = ((v5bars + v5text)
+        .properties(width=330, height=alt.Step(26))
+        .facet(row=alt.Row("neighborhood:N", title=None, sort=nb_order,
+                           header=alt.Header(labelFontSize=14, labelFontWeight=600,
+                                             labelColor=INK, labelAnchor="start",
+                                             labelPadding=6)))
+        .resolve_scale(x="independent"))
 
 def J(c):
     return (c.configure_view(stroke=None)
@@ -232,6 +258,12 @@ any other request type, and it has one of the longest tails in the data.</p>
 </div>
 <div class="chart" id="v3"></div>
 
+<h2><span class="n">04</span>What gets reported most, by neighborhood</h2>
+<p class="take">Requested by the office. The top five look much the same across the district &mdash;
+trash, bulk-item pickup and street cleaning lead everywhere. The differences are in the order and in
+what sits just below.</p>
+<div class="chart" id="v4"></div>
+
 <div class="note"><b class="h">How to read this, and what it can't tell you</b>
 <ul>
 <li><b>"Closed" does not mean fixed.</b> It means the request is no longer open in the system. A case
@@ -247,6 +279,8 @@ nothing was done.</li>
 <li><b>About 6% of locations sit just outside the district outline.</b> These are cases the City
 assigned to District 5 in its own records whose map coordinates fall slightly past the boundary,
 mostly along the Roslindale edge. We kept the City's assignment rather than second-guessing it.</li>
+<li><b>West Roxbury's share of District 5 is small</b> &mdash; 286 requests over three years, against
+30,084 in Hyde Park. Its ranking is included for completeness but is not comparable to the others.</li>
 <li><b>Parking enforcement, snow plowing and unshoveled sidewalks are excluded</b> &mdash; the first
 isn't a repair, and the other two track snowfall more than City response.</li>
 </ul></div>
@@ -256,6 +290,7 @@ isn't a repair, and the other two track snowfall more than City response.</li>
 vegaEmbed('#v1', __V1__, {actions:false});
 vegaEmbed('#v2', __V2__, {actions:false});
 vegaEmbed('#v3', __V3__, {actions:false});
+vegaEmbed('#v4', __V4__, {actions:false});
 </script></body></html>"""
 
 HTML = (HTML.replace("__CSS__", CSS).replace("__LOGO__", logo_tag)
@@ -263,7 +298,7 @@ HTML = (HTML.replace("__CSS__", CSS).replace("__LOGO__", logo_tag)
             .replace("__TABLE__", tbl.to_html(index=False, border=0))
             .replace("__SWMED__", f"{sw.median_days:.1f}").replace("__SWP90__", f"{sw.p90_days:.0f}")
             .replace("__SWDEP__", str(int(sw.n_departments))).replace("__SWQ__", str(int(sw.n_queues)))
-            .replace("__V1__", J(vmap)).replace("__V2__", J(vage)).replace("__V3__", J(vq)))
+            .replace("__V4__", J(vtop)).replace("__V1__", J(vmap)).replace("__V2__", J(vage)).replace("__V3__", J(vq)))
 
 pathlib.Path(OUT).write_text(HTML, encoding="utf-8")
 print(f"wrote {OUT}  ({len(HTML)/1024:.0f} KB)  map {W}x{H}")
