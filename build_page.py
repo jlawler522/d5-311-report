@@ -264,6 +264,22 @@ trash, bulk-item pickup and street cleaning lead everywhere. The differences are
 what sits just below.</p>
 <div class="chart" id="v4"></div>
 
+<h2><span class="n">05</span>How this page changed</h2>
+<p class="take">Built across two calls with the District 5 office, in December 2026. Everything below
+changed because of something the office told us.</p>
+<div class="chart" style="padding:26px 30px;">
+<table style="margin-top:0;">
+<tr><th>What the office said</th><th>What we changed</th></tr>
+<tr><td>&ldquo;Closed&rdquo; doesn&rsquo;t mean fixed</td><td>Dropped open/closed rates entirely</td></tr>
+<tr><td>There is no working status in 311</td><td>Showed days waiting instead of status</td></tr>
+<tr><td>We have no way to see repeat reports</td><td>Built the map in section 01</td></tr>
+<tr><td>&ldquo;Where did the 87 reports come from?&rdquo;</td><td>Added the most-reported locations table</td></tr>
+<tr><td>Sidewalks are the core issue</td><td>Gave sidewalks their own section</td></tr>
+<tr><td>&ldquo;Could you add a top five per neighborhood?&rdquo;</td><td>Section 04, built the same day</td></tr>
+<tr><td>Our own check: 2026 volumes collapsed</td><td>Cut to three complete years</td></tr>
+</table>
+</div>
+
 <div class="note"><b class="h">How to read this, and what it can't tell you</b>
 <ul>
 <li><b>"Closed" does not mean fixed.</b> It means the request is no longer open in the system. A case
